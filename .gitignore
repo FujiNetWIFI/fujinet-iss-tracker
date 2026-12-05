@@ -79,5 +79,10 @@ Makefile.options
 # for fujinet-weather
 adam/weather_BOOTSTRAP.bin
 adam/weather.ddp
+
+# adam build output
+adam/iss_BOOTSTRAP.bin
+adam/iss.ddp
+
 test/adam/.clang-format
 vic20-rom/weather*
