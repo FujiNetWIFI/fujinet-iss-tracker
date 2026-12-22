@@ -16,5 +16,5 @@ State init(void)
 {
   display_init();
   input_init();
-  return FETCH;
+  return WELCOME;
 }
