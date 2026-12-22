@@ -13,12 +13,13 @@ FNLIB_DIR := _libs/$(FUJINET_LIB_VERSION)-adam
 FNLIB := $(FNLIB_DIR)/fujinet-adam-$(FUJINET_LIB_VERSION).lib
 FNLIB_ZIP := _libs/fujinet-lib-adam-$(FUJINET_LIB_VERSION).zip
 FNLIB_URL := https://github.com/FujiNetWIFI/fujinet-lib/releases/download/v$(FUJINET_LIB_VERSION)/fujinet-lib-adam-$(FUJINET_LIB_VERSION).zip
+GIT_REVISION := $(shell git rev-parse --short HEAD)
 
 SRCS := $(shell find $(SRC_DIRS) -name *.cpp -or -name *.c -or -name *.asm)
 OBJS := $(SRCS:%=$(BUILD_DIR)/%.o)
 DEPS := $(OBJS:.o=.d)
 
-CFLAGS=+coleco -subtype=adam -DBUILD_ADAM -I$(FNLIB_DIR)
+CFLAGS=+coleco -subtype=adam -DBUILD_ADAM -I$(FNLIB_DIR) -DGIT_REVISION=\"$(GIT_REVISION)\"
 LDFLAGS=+coleco -subtype=adam -o$(TARGET_EXEC) -create-app -l$(FNLIB) -leos -lsmartkeys
 ASFLAGS=+coleco -subtype=adam
 
