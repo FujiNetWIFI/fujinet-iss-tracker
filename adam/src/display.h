@@ -14,6 +14,7 @@
 #include "state.h"
 
 void display_init(void);
+void display_welcome(void);
 State display(void);
 
 #endif /* DISPLAY_H */

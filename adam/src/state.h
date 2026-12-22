@@ -14,6 +14,7 @@
 typedef enum _state
   {
     INIT,
+    WELCOME,
     FETCH,
     DISPLAY,
     TRACK,

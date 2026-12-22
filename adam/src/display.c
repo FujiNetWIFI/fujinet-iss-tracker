@@ -14,6 +14,8 @@
 #include <eos.h>
 #include "display.h"
 #include "input.h"
+#include "constants.h"
+#include "fujinet-fuji.h"
 
 extern char latitude[16];
 extern char longitude[16];
@@ -1061,9 +1063,32 @@ void display_init(void)
   vdp_vwrite(map_colors,MODE2_ATTR,sizeof(map_colors));
 }
 
+
+/* ***************************************************************************** */
+/* ***************************************************************************** */
+/* ****************************       WELCOME          ************************* */
+/* ***************************************************************************** */
+/* ***************************************************************************** */
+
+void display_welcome(void)
+{
+  char statusmsg[128];
+  AdapterConfigExtended ace;
+
+  smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+ 
+  if (!fuji_get_adapter_config_extended(&ace))
+    strcpy(ace.fn_version, "FAIL");
+
+  sprintf(statusmsg, "   ISS VERSION: " CLIENT_VERSION "\n   FUJINET: %-14s", ace.fn_version);
+  smartkeys_status(statusmsg);
+  csleep(500);
+}
+
+
 State display(void)
 {
-  unsigned short timer=0;
+  static unsigned short timer=0;
   unsigned char color=0;
   char status_msg[128];
 
@@ -1071,30 +1096,33 @@ State display(void)
   vdp_set_sprite_8(0,sprite);
   
   smartkeys_display(NULL,NULL,NULL,"REFRESH"," TRACK", "WHO'S IN\n SPACE");  
-  sprintf(status_msg,"   CURRENT ISS POSITION:\n   LATITUDE: %s\n   LONGITUDE: %s\n",latitude,longitude);
+  sprintf(status_msg,"   CURRENT ISS POSITION:\n   LATITUDE:  %10s\n   LONGITUDE: %10s\n",latitude,longitude);
   smartkeys_status(status_msg);
     
   while(1)
-    {
-      switch(input())
-	{
-	case KEY_SMART_IV:
-	  display_init();
-	  return FETCH;
-	case KEY_SMART_V:
-	  return TRACK;
-	case KEY_SMART_VI:
-	  return WHO;
-	default:
-	  csleep(5);
-	  vdp_put_sprite_8(0,fetch_longitude_to_x(),fetch_latitude_to_y(),0,(color++ & 0x0F));
-	  if (timer > 16384)
+  {
+    switch(input())
+	  {
+    case KEY_SMART_I:
+      display_init();
+      return WELCOME;
+	  case KEY_SMART_IV:
+	    display_init();
+	    return FETCH;
+    case KEY_SMART_V:
+	    return TRACK;
+	  case KEY_SMART_VI:
+	    return WHO;
+	  default:
+	    csleep(5);
+	    vdp_put_sprite_8(0,fetch_longitude_to_x(),fetch_latitude_to_y(),0,(color++ & 0x0F));
+	    if (timer > LOCATION_TIME_FREQUENCY)
 	    {
 	      timer=0;
 	      return FETCH;
 	    }
-	  else
-	    timer++;
-	}
+	    else
+	      timer++;
     }
+  }
 }

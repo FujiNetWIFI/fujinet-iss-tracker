@@ -26,6 +26,9 @@ void main(void)
 	case INIT:
 	  state = init();
 	  break;
+	case WELCOME:
+	  state = welcome();
+	  break;
 	case FETCH:
 	  state = fetch();
 	  break;
