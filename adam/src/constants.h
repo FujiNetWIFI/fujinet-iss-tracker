@@ -9,10 +9,21 @@
  */
 
 #ifndef CONSTANTS_H
-
 #define CONSTANTS_H
-#define CLIENT_VERSION GIT_REVISION
-#define LOCATION_TIME_FREQUENCY (4000)
 
+// Displayed at startup
+#define CLIENT_VERSION "v1.6.7-" GIT_REVISION
+
+// don't make json fetches more frequently than this in seconds
+#define RATE_LIMIT_TIMEOUT      (1)
+
+// How long to display the version number on startup in milliseconds
+#define WELCOME_DELAY           (1000)
+
+// How Frequency, in seconds, to update the tracking information
+#define LOCATION_TIME_FREQUENCY (10*60)
+
+// maximum json URL
+#define MAX_URL (256)
 
 #endif

@@ -19,6 +19,8 @@
 #include "fetch.h"
 #include "input.h"
 #include "iss_json.h"
+#include "constants.h"
+#include "fuji_time.h"
 
 /* We fetch 2 x 10 positions (wheretheiss.at takes up to 10 timestamps a
    request) = 20 positions. At 5 minutes, we get 20 * 5 = 100 minutes, or
@@ -69,55 +71,72 @@ static int degrees_to_index(const char *s)
   return i;
 }
 
-#define RETRY_COUNT  (3)
+
+
+
+
+
 State fetch(void)
 {
+  static bool first_time = true;
+  static FUJI_TIME current_time, last_read;
+  bool ok_to_read = true;
   bool ok;
   char *result;
-  int retry = RETRY_COUNT;
   
+  if (first_time)
+  {
+    first_time = false;
+    io_time(&last_read);
+    ok_to_read = true;
+  } else
+  {
+    ok_to_read =  (fuji_time_elapsed(&current_time, &last_read) > RATE_LIMIT_TIMEOUT);
+  }
+
+  // rate limit our fetches
+  if (! ok_to_read)
+    return FETCH;
 
   smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
   smartkeys_status("   FETCHING DATA.");
 
   ok = false;
-  while(!ok)
+  do
   {
-    if (retry != RETRY_COUNT)
-      csleep(100);
-
-    retry--;
-    if (retry == 0)
-    {
-      ok = false;
-      break;
-    }
-    
+  
+    io_time(&last_read);
+    // Are we able to connect?
     ok = json_parse(ISS_NOW_URL);
     if (!ok)
-      continue;
+      break;
 
+    // Did we get a timestamp?
     result = json_query(ISS_NOW_URL,ISS_TIMESTAMP);
     if (! *result)
     {
       ok = false;
-      continue;
+      break;
     }
+
     timestamp=atol(result);
+    // is the timestamp valid?
     if (timestamp == 0)
     {
       ok = false;
-      continue;
+      break;
     }
 
+    // try and get the longtitude
     result = json_query(ISS_NOW_URL, ISS_LONGITUDE);
     if (! *result)
     {
       ok = false;
-      continue;
+      break;
     }
     copy_coord(longitude,result);
 
+    // try and get the latitude
     result = json_query(ISS_NOW_URL, ISS_LATITUDE);
     if (! *result)
     {
@@ -125,9 +144,11 @@ State fetch(void)
       continue;
     }
     copy_coord(latitude, json_query(ISS_NOW_URL, ISS_LATITUDE));
+    
+    // if we got here, we're successful!
     ok = true;
 
-  }
+  } while(false);
 
   network_close(ISS_NOW_URL);
 
@@ -178,7 +199,7 @@ static void plot_fix(const char *url, const char *lat_path, const char *lon_path
 
 void fetch_track(void)
 {
-  char url[192];
+  char url[MAX_URL];
   char lat_path[16], lon_path[16];
   char *p;
   unsigned char i, j;
