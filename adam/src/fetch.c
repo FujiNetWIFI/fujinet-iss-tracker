@@ -74,12 +74,12 @@ static int degrees_to_index(const char *s)
 
 
 
-
+static FUJI_TIME last_read_time;
 
 State fetch(void)
 {
   static bool first_time = true;
-  static FUJI_TIME current_time, last_read;
+  static FUJI_TIME current_time;
   bool ok_to_read = true;
   bool ok;
   char *result;
@@ -87,11 +87,11 @@ State fetch(void)
   if (first_time)
   {
     first_time = false;
-    io_time(&last_read);
+    io_time(&last_read_time);
     ok_to_read = true;
   } else
   {
-    ok_to_read =  (fuji_time_elapsed(&current_time, &last_read) > RATE_LIMIT_TIMEOUT);
+    ok_to_read =  (fuji_time_elapsed(&current_time, &last_read_time) > RATE_LIMIT_TIMEOUT);
   }
 
   // rate limit our fetches
@@ -105,7 +105,7 @@ State fetch(void)
   do
   {
   
-    io_time(&last_read);
+    io_time(&last_read_time);
     // Are we able to connect?
     ok = json_parse(ISS_NOW_URL);
     if (!ok)
@@ -217,6 +217,7 @@ void fetch_track(void)
 	       p += sprintf(p, j ? ",%ld" : "%ld",
 		  timestamp + TRACK_TIMESKIP * (i * TRACK_PER_CALL + j));
 
+      io_time(&last_read_time);
       if (json_parse(url))
 	      for (j=0;j<TRACK_PER_CALL;j++)
 	      {
@@ -256,20 +257,25 @@ void fetch_who(void)
   smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
   smartkeys_status("   FETCHING CREW LIST.");
 
-  if (!json_parse(WHO_IN_SPACE_URL))
-    {
-      network_close(WHO_IN_SPACE_URL);
-      smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
-      smartkeys_status("   COULD NOT FETCH CREW LIST.");
-      csleep(300);
-      return;
-    }
+  io_time(&last_read_time);
 
+  if (!json_parse(WHO_IN_SPACE_URL))
+  {
+    network_close(WHO_IN_SPACE_URL);
+    smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+    smartkeys_status("   COULD NOT FETCH CREW LIST.");
+    csleep(300);
+    return;
+  }
+
+  io_time(&last_read_time);
   n = atoi(json_query(WHO_IN_SPACE_URL, WHO_NUMBER));
 
   for (i=0; i<n; i++)
   {
     sprintf(q,WHO_PERSON, i);
+
+    io_time(&last_read_time);
     result = json_query(WHO_IN_SPACE_URL,q);
     if (! *result)
 	    break;
@@ -278,6 +284,8 @@ void fetch_who(void)
     sanitize(name, sizeof(name));
 
     sprintf(q,WHO_CRAFT, i);
+
+    io_time(&last_read_time);
     result = json_query(WHO_IN_SPACE_URL,q);
     if (! *result)
 	    break;
@@ -290,7 +298,9 @@ void fetch_who(void)
     smartkeys_status(statusmsg);
 
     if (wait_abort_next() == KEY_SMART_V)
+    {
 	     break;
+    }
   }
 
   network_close(WHO_IN_SPACE_URL);

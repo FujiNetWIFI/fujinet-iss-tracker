@@ -12,10 +12,10 @@
 #define CONSTANTS_H
 
 // Displayed at startup
-#define CLIENT_VERSION "v1.6.7-" GIT_REVISION
+#define CLIENT_VERSION "v1.7.1-" GIT_REVISION
 
 // don't make json fetches more frequently than this in seconds
-#define RATE_LIMIT_TIMEOUT      (1)
+#define RATE_LIMIT_TIMEOUT      (2)
 
 // How long to display the version number on startup in milliseconds
 #define WELCOME_DELAY           (1000)

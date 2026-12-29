@@ -1130,14 +1130,15 @@ State display(void)
 	  default:
       
       seconds_elapsed = fuji_time_elapsed(&current_time, &last_tracking_time);
-	    csleep(5);
 	    vdp_put_sprite_8(0,fetch_longitude_to_x(),fetch_latitude_to_y(),0,(color++ & 0x0F));
 	    if (seconds_elapsed > LOCATION_TIME_FREQUENCY)
 	    {
         io_time(&last_tracking_time);
 	      return FETCH;
 	    }
-
+      
+      csleep(1000);
+      return DISPLAY;
     }
   }
 }

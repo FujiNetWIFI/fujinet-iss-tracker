@@ -19,28 +19,28 @@ State state = INIT;
 
 void main(void)
 {
-  while (1)
-    {
+   while (1)
+   {
       switch(state)
-	{
-	case INIT:
-	  state = init();
-	  break;
-	case WELCOME:
-	  state = welcome();
-	  break;
-	case FETCH:
-	  state = fetch();
-	  break;
-	case DISPLAY:
-	  state = display();
-	  break;
-	case TRACK:
-	  state = track();
-	  break;
-	case WHO:
-	  state = who();
-	  break;
-	}
-    }
+      {
+	  case INIT:
+	     state = init();
+	     break;
+      case WELCOME:
+	     state = welcome();
+	     break;
+      case FETCH:
+	     state = fetch();
+	     break;
+	  case DISPLAY:
+	     state = display();
+	     break;
+	  case TRACK:
+	     state = track();
+	     break;
+	  case WHO:
+	     state = who();
+	     break;
+	  }
+   }
 }
