@@ -14,6 +14,7 @@
 #include "display.h"
 #include "track.h"
 #include "who.h"
+#include "welcome.h"
 
 State state = INIT;
 
@@ -41,6 +42,9 @@ void main(void)
 	  case WHO:
 	     state = who();
 	     break;
+	  case DO_NOTHING:
+	     state = DISPLAY;
+		 break;
 	  }
    }
 }

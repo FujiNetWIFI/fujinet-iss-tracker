@@ -4,10 +4,13 @@
 #include <stdio.h>
 
 
-#define ISS_NOW_URL     "N:HTTPS://api.wheretheiss.at/v1/satellites/25544"
-#define ISS_LATITUDE    "/latitude"
-#define ISS_LONGITUDE   "/longitude"
-#define ISS_TIMESTAMP   "/timestamp"
+
+/***** ISS POSITION ****************************************************************** */
+
+#define ISS_NOW_WHEREIS_URL     "N:HTTPS://api.wheretheiss.at/v1/satellites/25544"
+#define ISS_LATITUDE_WHEREIS    "/latitude"
+#define ISS_LONGITUDE_WHEREIS   "/longitude"
+#define ISS_TIMESTAMP_WHEREIS   "/timestamp"
     /*
     {
     "name":"iss",
@@ -22,15 +25,33 @@
     "daynum":2461396.5638542,
     "solar_lat":-23.437687295582,
     "solar_lon":156.59581439649,
-    "units":"kilometers"}
+    "units":"kilometers"
+    }
     */
-    
-#define TRACKING_URL        "N:HTTPS://api.wheretheiss.at/v1/satellites/25544/positions?timestamps="
-#define TRACKING_LATITUDE   "/%d/latitude"
-#define TRACKING_LONGTITUDE "/%d/longitude"
-#define TRACKING_DELAY      (100)
 
-/*
+#define ISS_NOW_OPEN_NOTIFY_URL  "http://api.open-notify.org/iss-now.json"
+    /*
+    {
+    "iss_position": {
+            "latitude": "-9.6967", 
+            "longitude": "13.3043"}, 
+        "message": "success", 
+        "timestamp": 1798571901
+    }
+    */
+#define ISS_LATITUDE_OPEN_NOTIFY     "/iss_position/latitude"
+#define ISS_LONGITUDE_OPEN_NOTIFY    "/iss_position/longitude"
+#define ISS_TIMESTAMP_OPEN_NOTIFY    "/timestamp"
+
+
+/******* ISS TRACKING **************************************************************** */
+
+
+#define TRACKING_WHEREIS_URL        "N:HTTPS://api.wheretheiss.at/v1/satellites/25544/positions?timestamps="
+#define TRACKING_LATITUDE_WHEREIS   "/%d/latitude"
+#define TRACKING_LONGTITUDE_WHEREIS "/%d/longitude"
+#define TRACKING_DELAY_WHEREIS      (100)
+    /*
     [
         {
         "name":"iss",
@@ -49,6 +70,11 @@
         },
         ...
     */
+
+
+
+
+/* WHO IN SPACE*/
 
 #define WHO_IN_SPACE_URL "N:https://corquaid.github.io/international-space-station-APIs/JSON/people-in-space.json"
 #define WHO_NUMBER       "/number"
@@ -99,6 +125,17 @@
         },
         ...
     */
+
+
+#define ISS_NOW_URL             ISS_NOW_OPEN_NOTIFY_URL
+#define ISS_LATITUDE            ISS_LATITUDE_OPEN_NOTIFY
+#define ISS_LONGITUDE           ISS_LONGITUDE_OPEN_NOTIFY
+#define ISS_TIMESTAMP           ISS_TIMESTAMP_OPEN_NOTIFY
+
+#define TRACKING_URL            TRACKING_WHEREIS_URL
+#define TRACKING_LATITUDE       TRACKING_LATITUDE_WHEREIS
+#define TRACKING_LONGTITUDE     TRACKING_LONGTITUDE_WHEREIS
+#define TRACKING_DELAY          TRACKING_DELAY_WHEREIS
 
 
 bool json_parse(const char *url);

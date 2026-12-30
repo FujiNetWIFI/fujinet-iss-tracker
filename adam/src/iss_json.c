@@ -14,10 +14,54 @@ char tmp[256];
  */
 bool json_parse(const char *url)
 {
-  if (network_open(url,OPEN_MODE_HTTP_GET,OPEN_TRANS_NONE) != FN_ERR_OK)
-    return false;
+  FN_ERR ret;
+  char temp[100];
+  int retry = 0;
+  
+  do 
+  {
+    retry++;
 
-  return network_json_parse(url) == FN_ERR_OK;
+    ret = network_open(url,OPEN_MODE_HTTP_GET,OPEN_TRANS_NONE);
+    if (ret != FN_ERR_OK)
+    {
+      if (retry < 3)
+      {
+        network_close(url);
+        csleep(100);
+        continue;
+      } 
+      
+      //sprintf(temp, "%s\nnetwork open returned %d", url, ret);
+      //smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+      //smartkeys_status(temp);
+      //csleep(500);
+      break;
+      
+    } else
+      csleep(100);
+
+    ret = network_json_parse(url);
+    if (ret != FN_ERR_OK)
+    {
+      if (retry < 3)
+      {
+        network_close(url);
+        csleep(100);
+        continue;  // try again from the top
+      }
+
+      //sprintf(temp, "network json parse returned %d", ret);
+      //smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+      //smartkeys_status(temp);
+      //csleep(500);
+      break;
+    }
+      
+    break;
+
+  } while (true);
+  return  ret == FN_ERR_OK;
 }
 
 /**
