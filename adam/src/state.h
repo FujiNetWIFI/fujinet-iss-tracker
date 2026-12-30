@@ -18,7 +18,8 @@ typedef enum _state
     FETCH,
     DISPLAY,
     TRACK,
-    WHO
+    WHO,
+    DO_NOTHING
   } State;
 
 #endif /* STATE_H */

@@ -16,6 +16,7 @@
 #include "input.h"
 #include "constants.h"
 #include "fujinet-fuji.h"
+#include "fuji_time.h"
 
 extern char latitude[16];
 extern char longitude[16];
@@ -1078,19 +1079,30 @@ void display_welcome(void)
   smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
  
   if (!fuji_get_adapter_config_extended(&ace))
-    strcpy(ace.fn_version, "FAIL");
+    strcpy(ace.fn_version, "UNKNOWN");
 
-  sprintf(statusmsg, "   ISS VERSION: " CLIENT_VERSION "\n   FUJINET: %-14s", ace.fn_version);
+  sprintf(statusmsg, "   ISS VERSION: " CLIENT_VERSION "\n      FUJINET: %-14s", ace.fn_version);
   smartkeys_status(statusmsg);
-  csleep(500);
+  csleep(WELCOME_DELAY);
 }
 
 
 State display(void)
 {
-  static unsigned short timer=0;
+  static unsigned long check_timer = 0;
+  static bool first_time = true;
+  static FUJI_TIME last_tracking_time_read, current_time;
+  FUJI_SECONDS seconds_elapsed;
   unsigned char color=0;
   char status_msg[128];
+
+
+  if (first_time)
+  {
+    first_time = false;
+    io_time(&last_tracking_time_read);
+    vdp_put_sprite_8(0,fetch_longitude_to_x(),fetch_latitude_to_y(),0,(color++ & 0x0F));
+  }
 
   vdp_set_sprite_mode(sprite_scaled);
   vdp_set_sprite_8(0,sprite);
@@ -1103,26 +1115,48 @@ State display(void)
   {
     switch(input())
 	  {
+    // Display the version strings
     case KEY_SMART_I:
       display_init();
       return WELCOME;
+    // Refresh the screen
 	  case KEY_SMART_IV:
 	    display_init();
+      smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+      smartkeys_status("   WAITING...");
 	    return FETCH;
+    // Display tracking informmation
     case KEY_SMART_V:
 	    return TRACK;
+    // Display who is in space
 	  case KEY_SMART_VI:
 	    return WHO;
+
+    // No keyboard input
 	  default:
-	    csleep(5);
-	    vdp_put_sprite_8(0,fetch_longitude_to_x(),fetch_latitude_to_y(),0,(color++ & 0x0F));
-	    if (timer > LOCATION_TIME_FREQUENCY)
-	    {
-	      timer=0;
-	      return FETCH;
-	    }
-	    else
-	      timer++;
-    }
-  }
+
+      csleep(5);
+          
+      // see if it's time to   
+      check_timer++;
+
+      // draw the iss icon
+      vdp_put_sprite_8(0,fetch_longitude_to_x(),fetch_latitude_to_y(),0,(color++ & 0x0F));
+
+      if (check_timer >= APPROXIMATE_TICKS_PER_SECOND * 30)
+      {
+        check_timer = 0;
+        // Confirm actual amount of time has passed
+        seconds_elapsed = fuji_time_elapsed(&current_time, &last_tracking_time_read);
+	      if (seconds_elapsed > LOCATION_TIME_FREQUENCY)
+	      {
+          io_time(&last_tracking_time_read);
+	        return FETCH;
+	      }
+      }
+    } // switch input
+    
+    // if we haven't returned above, check for input again
+
+  } // while 1
 }

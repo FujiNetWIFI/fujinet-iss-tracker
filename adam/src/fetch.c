@@ -19,6 +19,8 @@
 #include "fetch.h"
 #include "input.h"
 #include "iss_json.h"
+#include "constants.h"
+#include "fuji_time.h"
 
 /* We fetch 2 x 10 positions (wheretheiss.at takes up to 10 timestamps a
    request) = 20 positions. At 5 minutes, we get 20 * 5 = 100 minutes, or
@@ -69,76 +71,130 @@ static int degrees_to_index(const char *s)
   return i;
 }
 
-#define RETRY_COUNT  (3)
+
+
+
+static FUJI_TIME last_read_time;
+
 State fetch(void)
 {
+  static bool first_time = true;
+  static FUJI_TIME current_time;
+  bool ok_to_read = true;
   bool ok;
   char *result;
-  int retry = RETRY_COUNT;
+  static int  retry = 0;
   
+  if (first_time)
+  {
+    first_time = false;
+    io_time(&last_read_time);
+    ok_to_read = true;
+  } else
+  {
+    ok_to_read =  (fuji_time_elapsed(&current_time, &last_read_time) > RATE_LIMIT_TIMEOUT);
+  }
+
+  // rate limit our fetches
+  if (! ok_to_read)
+  {
+    smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+    smartkeys_status("   WAITING...");
+    network_close(ISS_NOW_URL);
+    csleep(1000);
+    return FETCH;
+  }
 
   smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
   smartkeys_status("   FETCHING DATA.");
 
-  ok = false;
-  while(!ok)
-  {
-    if (retry != RETRY_COUNT)
-      csleep(100);
+  retry++;
 
-    retry--;
-    if (retry == 0)
-    {
-      ok = false;
-      break;
-    }
-    
+  ok = false;
+  do
+  {
+  
+    // performing a read, but not necessarily success
+    io_time(&last_read_time);
+  
+    // Are we able to connect?
     ok = json_parse(ISS_NOW_URL);
     if (!ok)
-      continue;
+    {
+      //smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+      //smartkeys_status("   FAILED json parse...");
+      //csleep(500);
+      break;
+    }
 
+    // Did we get a timestamp?
     result = json_query(ISS_NOW_URL,ISS_TIMESTAMP);
     if (! *result)
     {
+      //smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+      //smartkeys_status("   FAILED timestamp...");
+      //csleep(500);
       ok = false;
-      continue;
-    }
-    timestamp=atol(result);
-    if (timestamp == 0)
-    {
-      ok = false;
-      continue;
+      break;
     }
 
+    timestamp=atol(result);
+    // is the timestamp valid?
+    if (timestamp == 0)
+    {
+      //smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+      //smartkeys_status("   FAILED timecheck...");
+      //csleep(500);
+      ok = false;
+      break;
+    }
+
+    // try and get the longtitude
     result = json_query(ISS_NOW_URL, ISS_LONGITUDE);
     if (! *result)
     {
+      //smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+      //smartkeys_status("   FAILED longitude...");
+      //csleep(500);
       ok = false;
-      continue;
+      break;
     }
     copy_coord(longitude,result);
 
+    // try and get the latitude
     result = json_query(ISS_NOW_URL, ISS_LATITUDE);
     if (! *result)
     {
+      //smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+      //smartkeys_status("   FAILED latitude...");
+      //csleep(500);
+    
       ok = false;
       continue;
     }
     copy_coord(latitude, json_query(ISS_NOW_URL, ISS_LATITUDE));
+    
+    // if we got here, we're successful!
     ok = true;
 
-  }
+  } while(false);
 
   network_close(ISS_NOW_URL);
 
-  if (!ok)
+  if (! ok)
   {
-    smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
-    smartkeys_status("   COULD NOT FETCH DATA.\n   TRYING AGAIN.");
-    csleep(500);
+    if (retry > ISS_POSITION_RETRY_COUNT)
+    {
+      retry = 0;
+      smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+      smartkeys_status("   COULD NOT FETCH DATA.\n   TRYING AGAIN.");
+      csleep(500);
+    }
 
     return FETCH;
-  }
+  } 
+
+  retry = 0;
 
   return DISPLAY;
 }
@@ -160,28 +216,37 @@ static void plot_fix(const char *url, const char *lat_path, const char *lon_path
 {
   unsigned char tx,ty;
   char *result;
+  int retry = 0;
+  do
+  {
+    retry++;
+    if (retry > ISS_POSITION_RETRY_COUNT)
+      break;
 
-  result = json_query(url,lat_path);
-  if (! *result)
-    return;
+    result = json_query(url,lat_path);
+    if (! *result)
+      continue;
 
-  ty = ypos[degrees_to_index(result)];
+    ty = ypos[degrees_to_index(result)];
 
-  result = json_query(url,lon_path);
-  if (! *result)
-    return;
+    result = json_query(url,lon_path);
+    if (! *result)
+      continue;
   
-  tx = xpos[degrees_to_index(result)]-24;
+    tx = xpos[degrees_to_index(result)]-24;
 
-  plot(tx,ty);
+    plot(tx,ty);
+  } while(false);
+
 }
 
 void fetch_track(void)
 {
-  char url[192];
+  char url[MAX_URL];
   char lat_path[16], lon_path[16];
   char *p;
   unsigned char i, j;
+  int retry = 0;
 
   smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
   smartkeys_status("   FETCHING UPCOMING ISS POSITIONS...");
@@ -194,15 +259,33 @@ void fetch_track(void)
       p = url + strlen(url);
       for (j=0;j<TRACK_PER_CALL;j++)
 	       p += sprintf(p, j ? ",%ld" : "%ld",
+          
 		  timestamp + TRACK_TIMESKIP * (i * TRACK_PER_CALL + j));
 
-      if (json_parse(url))
-	      for (j=0;j<TRACK_PER_CALL;j++)
-	      {
-	        sprintf(lat_path, TRACKING_LATITUDE,   j);
-	        sprintf(lon_path, TRACKING_LONGTITUDE, j);
-	        plot_fix(url,lat_path,lon_path);
-	      }
+      io_time(&last_read_time);
+
+      do
+      {
+        if (json_parse(url))
+	        for (j=0;j<TRACK_PER_CALL;j++)
+	        {
+	          sprintf(lat_path, TRACKING_LATITUDE,   j);
+	          sprintf(lon_path, TRACKING_LONGTITUDE, j);
+	          plot_fix(url,lat_path,lon_path);
+	        }
+        else
+        {
+          if (retry > ISS_POSITION_RETRY_COUNT)
+            break;
+          else
+          {
+            network_close(url);
+            csleep(TRACKING_DELAY);
+            continue;
+          }
+        }
+
+      } while (false);
 
       network_close(url);
       csleep(TRACKING_DELAY); // wheretheiss.at allows about one request a second
@@ -235,20 +318,25 @@ void fetch_who(void)
   smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
   smartkeys_status("   FETCHING CREW LIST.");
 
-  if (!json_parse(WHO_IN_SPACE_URL))
-    {
-      network_close(WHO_IN_SPACE_URL);
-      smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
-      smartkeys_status("   COULD NOT FETCH CREW LIST.");
-      csleep(300);
-      return;
-    }
+  io_time(&last_read_time);
 
+  if (!json_parse(WHO_IN_SPACE_URL))
+  {
+    network_close(WHO_IN_SPACE_URL);
+    smartkeys_display(NULL,NULL,NULL,NULL,NULL,NULL);
+    smartkeys_status("   COULD NOT FETCH CREW LIST.");
+    csleep(300);
+    return;
+  }
+
+  io_time(&last_read_time);
   n = atoi(json_query(WHO_IN_SPACE_URL, WHO_NUMBER));
 
   for (i=0; i<n; i++)
   {
     sprintf(q,WHO_PERSON, i);
+
+    io_time(&last_read_time);
     result = json_query(WHO_IN_SPACE_URL,q);
     if (! *result)
 	    break;
@@ -257,6 +345,8 @@ void fetch_who(void)
     sanitize(name, sizeof(name));
 
     sprintf(q,WHO_CRAFT, i);
+
+    io_time(&last_read_time);
     result = json_query(WHO_IN_SPACE_URL,q);
     if (! *result)
 	    break;
@@ -269,7 +359,9 @@ void fetch_who(void)
     smartkeys_status(statusmsg);
 
     if (wait_abort_next() == KEY_SMART_V)
+    {
 	     break;
+    }
   }
 
   network_close(WHO_IN_SPACE_URL);

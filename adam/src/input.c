@@ -40,25 +40,25 @@ unsigned char input()
     entry_timer--;
 
   if (key > 1)
-    {
-      eos_start_read_keyboard();
-      if (key != 0x0D && key != 0x1B)
+  {
+    eos_start_read_keyboard();
+    if (key != 0x0D && key != 0x1B)
 	smartkeys_sound_play(SOUND_KEY_PRESS);
-      return key;
-    }
+    return key;
+  }
   else
-    {
-      eos_read_game_controller(0x03,&cont);
-      joystick = cont.joystick1 | cont.joystick2;
-      button = cont.joystick1_button_left | cont.joystick1_button_right | cont.joystick2_button_left | cont.joystick2_button_right;
-      keypad = cont.joystick1_keypad;
+  {
+    eos_read_game_controller(0x03,&cont);
+    joystick = cont.joystick1 | cont.joystick2;
+    button = cont.joystick1_button_left | cont.joystick1_button_right | cont.joystick2_button_left | cont.joystick2_button_right;
+    keypad = cont.joystick1_keypad;
 
-      if ((button > 0) && (button != button_copy))
+    if ((button > 0) && (button != button_copy))
 	{
 	  key=0x0d; // same as RETURN
 	}
-      else if ((keypad != 0x0F) && (keypad != keypad_copy))
-	{
+    else if ((keypad != 0x0F) && (keypad != keypad_copy))
+	  {
 	  switch (keypad)
 	    {
 	    case 1: // Slot 1
@@ -89,13 +89,13 @@ unsigned char input()
 	      key=KEY_SMART_VI;
 	      break;
 	    }
-	}
-      else if ((joystick > 0) && (joystick == joystick_copy))
-	repeat++;
-      else
-	repeat=0;
+	  }
+      else  if ((joystick > 0) && (joystick == joystick_copy))
+	          repeat++;
+            else
+	          repeat=0;
 
-      if (repeat > 16)
+    if (repeat > 16)
 	{
 	  repeat=0;
 	  switch(joystick)
@@ -109,10 +109,10 @@ unsigned char input()
 	    }
 	}
       
-      joystick_copy = joystick;
-      button_copy = button;
-      keypad_copy = keypad;
-    }
+    joystick_copy = joystick;
+    button_copy = button;
+    keypad_copy = keypad;
+  }
   
   return key;
 }
